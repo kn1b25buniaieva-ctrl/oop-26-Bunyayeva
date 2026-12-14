@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 using AutoServiceApp.Models;
 
 namespace AutoServiceApp
@@ -9,79 +11,91 @@ namespace AutoServiceApp
         {
             Console.OutputEncoding = System.Text.Encoding.UTF8;
 
-            Console.WriteLine("=== ЛАБОРАТОРНА РОБОТА №6: GENERICS ТА КОЛЕКЦІЇ .NET ===\n");
+            Console.WriteLine("=== ЛАБОРАТОРНА РОБОТА №7: LINQ ТА ОБРОБКА КОЛЕКЦІЙ ОБ'ЄКТІВ ===\n");
 
             ServiceStationManager manager = new ServiceStationManager();
 
-            // Створюємо автомобілі та клієнтів
             Car car1 = new Car("Toyota", "Camry", 2021, 4);
             Car car2 = new Car("BMW", "X5", 2023, 5);
             Car car3 = new Car("Audi", "A6", 2020, 4);
+            Car car4 = new Car("Honda", "Civic", 2019, 4);
 
             Customer customer1 = new Customer("Олександр Коваленко", "+380671112233");
             Customer customer2 = new Customer("Марія Шевченко", "+380509998877");
+            Customer customer3 = new Customer("Ігор Бондаренко", "+380934445566");
 
-            // 1. Dictionary<string, Car>: реєстрація та пошук авто за державним номером
-            Console.WriteLine("--- 1. Пошук авто за держномером у Dictionary<string, Car> ---");
             manager.RegisterCar("AA1234BB", car1);
             manager.RegisterCar("KA5678CI", car2);
             manager.RegisterCar("BC9012AK", car3);
+            manager.RegisterCar("AI3456EE", car4);
 
-            string searchPlate = "KA5678CI";
-            Car? foundCar = manager.FindCarByPlate(searchPlate);
-            if (foundCar != null)
-            {
-                Console.WriteLine($"Знайдено авто за номером {searchPlate}: {foundCar.Brand} {foundCar.Model} ({foundCar.Year} р.в.)");
-            }
-            else
-            {
-                Console.WriteLine($"Авто з номером {searchPlate} не знайдено.");
-            }
-
-            Car? missingCar = manager.FindCarByPlate("XX0000XX");
-            Console.WriteLine($"Пошук неіснуючого номера XX0000XX: {(missingCar == null ? "не знайдено" : missingCar.Model)}");
-
-            // 2. Repository<ServiceOrder> та Queue<ServiceOrder>: додавання замовлень у чергу
-            Console.WriteLine("\n--- 2. Репозиторій Repository<ServiceOrder> та черга Queue<ServiceOrder> ---");
-            ServiceOrder order1 = new ServiceOrder(customer1, car1);
+            ServiceOrder order1 = new ServiceOrder(customer1, car1, "Планове ТО", "Завершено");
             order1.AddOperation("Заміна моторної оливи");
             order1.AddOperation("Діагностика ходової");
 
-            ServiceOrder order2 = new ServiceOrder(customer2, car2);
+            ServiceOrder order2 = new ServiceOrder(customer2, car2, "Діагностика", "В роботі");
             order2.AddOperation("Комп'ютерна діагностика");
 
-            ServiceOrder order3 = new ServiceOrder(customer1, car3);
+            ServiceOrder order3 = new ServiceOrder(customer1, car3, "Планове ТО", "В роботі");
             order3.AddOperation("Заміна гальмівних колодок");
+
+            ServiceOrder order4 = new ServiceOrder(customer3, car4, "Ремонт двигуна", "В роботі");
+            order4.AddOperation("Заміна ременя ГРМ");
 
             manager.EnqueueOrder(order1);
             manager.EnqueueOrder(order2);
             manager.EnqueueOrder(order3);
+            manager.EnqueueOrder(order4);
 
-            Console.WriteLine($"Усього замовлень у репозиторії: {manager.OrderRepository.Count}");
-            Console.WriteLine($"Замовлень у черзі на обслуговування: {manager.QueueCount}");
-
-            // 3. Ітератор IEnumerable<ServiceOrder> з yield return
-            Console.WriteLine("\n--- 3. Перебір черги замовлень (IEnumerable<ServiceOrder> + yield return) ---");
-            int position = 1;
-            foreach (var order in manager.GetQueuedOrders())
+            Console.WriteLine("--- 1. Фільтрація за статусом 'В роботі' та сортування за вартістю (синтаксис методів) ---");
+            var activeOrders = manager.FilterOrdersByStatusSorted("В роботі");
+            foreach (var order in activeOrders)
             {
-                Console.WriteLine($"#{position++} у черзі: Клієнт {order.Customer.Name} -> Авто {order.Vehicle.Brand} {order.Vehicle.Model}");
+                Console.WriteLine($"[{order.Status}] {order.Vehicle.Brand} {order.Vehicle.Model} | {order.RepairType} | {order.TotalCost} грн");
             }
 
-            // 4. Обробка черги за принципом FIFO (Dequeue)
-            Console.WriteLine("\n--- 4. Обслуговування першого замовлення з черги (FIFO) ---");
-            ServiceOrder? nextOrder = manager.ProcessNextOrder();
-            if (nextOrder != null)
+            Console.WriteLine("\n--- 2. Фільтрація за типом ремонту 'Планове ТО' (запитний синтаксис LINQ) ---");
+            var maintenanceOrders = manager.FilterOrdersByRepairTypeQuerySyntax("Планове ТО");
+            foreach (var order in maintenanceOrders)
             {
-                Console.WriteLine($"Взято в роботу: {nextOrder.Vehicle.Brand} {nextOrder.Vehicle.Model} (клієнт: {nextOrder.Customer.Name})");
+                Console.WriteLine($"[{order.RepairType}] {order.Customer.Name} -> {order.Vehicle.Brand} {order.Vehicle.Model} ({order.TotalCost} грн)");
             }
-            Console.WriteLine($"Залишилося замовлень у черзі: {manager.QueueCount}");
 
-            // 5. Фільтрація через Repository<T>.Find(...) та yield return
-            Console.WriteLine("\n--- 5. Пошук усіх замовлень клієнта 'Олександр Коваленко' ---");
-            foreach (var order in manager.GetOrdersByCustomer("Олександр Коваленко"))
+            Console.WriteLine("\n--- 3. Проєктування замовлень (Select) ---");
+            var projections = manager.GetOrdersProjection();
+            foreach (var item in projections)
             {
-                Console.WriteLine($"- Замовлення для {order.Vehicle.Brand} {order.Vehicle.Model} ({order.Vehicle.Year} р.в.)");
+                Console.WriteLine($"Клієнт: {item.ClientName} | Авто: {item.VehicleInfo} | Сума: {item.Cost} грн");
+            }
+
+            Console.WriteLine("\n--- 4. Групування за типом ремонту (GroupBy + Count + Sum) ---");
+            var stats = manager.GetRepairTypeStatistics();
+            foreach (var group in stats)
+            {
+                Console.WriteLine($"Тип ремонту: {group.RepairType} | Кількість: {group.OrdersCount} | Загальна вартість: {group.TotalCost} грн");
+            }
+
+            Console.WriteLine("\n--- 5. Відкладене виконання та матеріалізація через ToList() ---");
+            var deferredQuery = manager.OrderRepository.GetAll()
+                .Where(o => o.Status == "В роботі")
+                .Select(o => $"{o.Customer.Name} - {o.Vehicle.Brand} {o.Vehicle.Model}");
+
+            List<string> materializedList = deferredQuery.ToList();
+
+            Car car5 = new Car("Ford", "Focus", 2022, 4);
+            ServiceOrder order5 = new ServiceOrder(customer2, car5, "Діагностика", "В роботі");
+            manager.EnqueueOrder(order5);
+
+            Console.WriteLine($"Результат після матеріалізації ToList() (зафіксовано до додавання нового замовлення): {materializedList.Count} елементів");
+            foreach (var item in materializedList)
+            {
+                Console.WriteLine($"  * {item}");
+            }
+
+            Console.WriteLine($"Результат відкладеного запиту (виконується під час foreach уже після додавання): {deferredQuery.Count()} елементів");
+            foreach (var item in deferredQuery)
+            {
+                Console.WriteLine($"  * {item}");
             }
         }
     }

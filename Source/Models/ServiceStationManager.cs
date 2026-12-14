@@ -1,18 +1,17 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using AutoServiceApp.Models;
 
 namespace AutoServiceApp
 {
+    public record OrderProjection(string ClientName, string VehicleInfo, string RepairType, string Status, decimal Cost);
+    public record RepairTypeSummary(string RepairType, int OrdersCount, decimal TotalCost);
+
     public class ServiceStationManager
     {
-        // 1. Generic-репозиторій для замовлень на ремонт
         public Repository<ServiceOrder> OrderRepository { get; } = new();
-
-        // 2. Dictionary<string, Car> для доступу до авто за державним номером
         private readonly Dictionary<string, Car> _carsByPlate = new(StringComparer.OrdinalIgnoreCase);
-
-        // 3. Queue<ServiceOrder> для черги обслуговування (FIFO)
         private readonly Queue<ServiceOrder> _serviceQueue = new();
 
         public int QueueCount => _serviceQueue.Count;
@@ -48,7 +47,6 @@ namespace AutoServiceApp
             return _serviceQueue.Dequeue();
         }
 
-        // Ітератор черги замовлень з використанням IEnumerable<ServiceOrder> та yield return
         public IEnumerable<ServiceOrder> GetQueuedOrders()
         {
             foreach (var order in _serviceQueue)
@@ -57,7 +55,6 @@ namespace AutoServiceApp
             }
         }
 
-        // Ітератор замовлень конкретного клієнта з yield return
         public IEnumerable<ServiceOrder> GetOrdersByCustomer(string customerName)
         {
             foreach (var order in OrderRepository.GetAll())
@@ -67,6 +64,48 @@ namespace AutoServiceApp
                     yield return order;
                 }
             }
+        }
+
+        public IEnumerable<ServiceOrder> FilterOrdersByStatusSorted(string status)
+        {
+            return OrderRepository.GetAll()
+                .Where(o => o.Status.Equals(status, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(o => o.TotalCost);
+        }
+
+        public IEnumerable<ServiceOrder> FilterOrdersByRepairTypeQuerySyntax(string repairType)
+        {
+            var query =
+                from o in OrderRepository.GetAll()
+                where o.RepairType.Equals(repairType, StringComparison.OrdinalIgnoreCase)
+                orderby o.TotalCost ascending
+                select o;
+
+            return query;
+        }
+
+        public IEnumerable<OrderProjection> GetOrdersProjection()
+        {
+            return OrderRepository.GetAll()
+                .Select(o => new OrderProjection(
+                    o.Customer.Name,
+                    $"{o.Vehicle.Brand} {o.Vehicle.Model} ({o.Vehicle.Year})",
+                    o.RepairType,
+                    o.Status,
+                    o.TotalCost
+                ));
+        }
+
+        public IEnumerable<RepairTypeSummary> GetRepairTypeStatistics()
+        {
+            return OrderRepository.GetAll()
+                .GroupBy(o => o.RepairType)
+                .Select(g => new RepairTypeSummary(
+                    g.Key,
+                    g.Count(),
+                    g.Sum(o => o.TotalCost)
+                ))
+                .OrderByDescending(s => s.TotalCost);
         }
     }
 }
