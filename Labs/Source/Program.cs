@@ -1,48 +1,30 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Text;
 using AutoServiceApp.Models;
 
-namespace AutoServiceApp
+Console.OutputEncoding = Encoding.UTF8;
+
+Console.WriteLine("=== Лабораторна робота №3: Успадкування та поліморфізм ===");
+Console.WriteLine("=== Облік та розрахунок вартістей сервісу ===\n");
+
+List<Vehicle> vehicles = new List<Vehicle>
 {
-    internal class Program
-    {
-        static void Main(string[] args)
-        {
-            Console.OutputEncoding = System.Text.Encoding.UTF8;
+    new Car("Toyota", "Camry", 2021, 4),
+    new Truck("Volvo", "FH16", 2019, 18.5),
+    new Motorcycle("BMW", "R1250", 2022, false),
+    new Car("BMW", "X5", 2023, 5),
+    new Motorcycle("Dnipro", "MT-11", 1992, true)
+};
 
-            Console.WriteLine("=== ЛАБОРАТОРНА РОБОТА #4: ІНТЕРФЕЙСИ ТА КОМПОЗИЦІЯ ===");
+vehicles[1].StartRepair();
+vehicles[3].StartRepair();
 
-            // 1. Поліморфна робота через інтерфейс IServiceable
-            List<IServiceable> serviceItems = new List<IServiceable>
-            {
-                new Car("Toyota", "Camry", 2021, 4),
-                new Truck("Volvo", "FH16", 2019, 18.5),
-                new Motorcycle("BMW", "R1250", 2022, false),
-                new Car("BMW", "X5", 2023, 5)
-            };
+decimal totalServiceCost = 0m;
 
-            Console.WriteLine("\n--- Обробка ТЗ через інтерфейс IServiceable ---");
-            decimal totalBatchCost = 0;
-
-            foreach (IServiceable item in serviceItems)
-            {
-                decimal cost = item.GetServiceCost();
-                Console.WriteLine($"ТЗ: {item.Model} | Розрахована вартість: {cost} грн");
-                totalBatchCost += cost;
-            }
-
-            Console.WriteLine($"\nЗагальна вартість обслуговування партії: {totalBatchCost} грн");
-
-            // 2. Демонстрація Композиції (ServiceOrder)
-            Customer customer = new Customer("Олексій Коваленко", "+380971112233");
-            Car customerCar = new Car("BMW", "X5", 2023, 5);
-
-            ServiceOrder order = new ServiceOrder(customer, customerCar);
-            order.AddOperation("Діагностика підвіски");
-            order.AddOperation("Заміна оливи та фільтрів");
-            order.AddOperation("Балансування коліс");
-
-            order.DisplayOrderInfo();
-        }
-    }
+Console.WriteLine("--- Перелік усіх транспортних засобів у сервісі ---");
+foreach (Vehicle vehicle in vehicles)
+{
+    vehicle.DisplayInfo();
+    totalServiceCost += vehicle.CalculateServiceCost();
 }
+
+Console.WriteLine($"\nЗагальна вартість обслуговування всіх ТЗ: {totalServiceCost} грн");
