@@ -39,3 +39,10 @@
 
 Тема: LINQ та обробка колекцій об'єктів.
 Реалізація: Розширено клас `ServiceOrder` властивостями `RepairType`, `Status` і `TotalCost`, реалізовано фільтрацію та сортування замовлень (`Where`, `OrderByDescending`, запитний синтаксис LINQ), проєктування у `OrderProjection` (`Select`), групування за типом ремонту (`GroupBy`) з обчисленням кількості й загальної вартості (`Count`, `Sum`), а також продемонстровано різницю між відкладеним виконанням і матеріалізацією через `ToList()`.
+**Лабораторна робота №8 (Labs/Lab08)**
+
+Тема: Делегати, лямбда-вирази та події в C#. Реалізація: Створено клас аргументів події OrderStatusChangedEventArgs (з інформацією про авто, старим і новим статусами), розширено ServiceOrder подією StatusChanged та методом ChangeStatus(). У OrderWorkflow.cs реалізовано підписник WorkQueueNotifier для сповіщення черги робіт після зміни статусу, а також статичний клас OrderQueries із пошуком замовлень через делегат Predicate<ServiceOrder> і підрахунком загальної вартості вибраних замовлень за допомогою Func та лямбда-виразу.
+
+Лабораторна робота №9 (Labs/Lab09)
+
+Тема: Сучасні можливості C# (nullable-типи, record, record struct, pattern matching, діапазони та індекси з кінця). Реалізація: У WorkOrderModels.cs створено типи значень RepairCost і Mileage (readonly record struct) та незмінне зведення замовлення WorkOrderSnapshot (sealed record) із nullable-полями CompletedAt і VehicleNote. У WorkOrderAnalyzer.cs реалізовано безпечну обробку null, класифікацію замовлень через switch-вираз із pattern matching, зрізи рядків через діапазони (..) та індекс з кінця (^) з перевіркою довжини, а також незмінне копіювання через вираз with. До ServiceOrder додано метод ToSnapshot(), а в Program.cs продемонстровано роботу всіх сценаріїв.
